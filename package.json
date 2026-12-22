@@ -1,0 +1,34 @@
+{
+  "name": "techorion-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test",
+    "lint": "eslint .",
+    "seed": "node src/scripts/seed.js",
+    "seed:more": "node src/scripts/seedMore.js",
+    "worker": "node src/jobs/worker.js",
+    "jobs:status": "node src/scripts/jobStatus.js",
+    "reservations:expire": "node src/scripts/expireReservations.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "bullmq": "^6.9.0",
+    "dns": "^0.2.2",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "ioredis": "^6.2.0",
+    "mongoose": "^8.19.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "supertest": "^7.3.2"
+  }
+}
