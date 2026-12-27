@@ -83,7 +83,7 @@ try {
     summary: 'A quick guide to resolution, refresh rate and panel types.',
     body: 'Start with your workspace and the distance from your screen. A higher resolution can provide more room for documents and creative work.\n\nRefresh rate describes how often the display updates each second. Consider your applications and graphics hardware when choosing a rate.\n\nPanel types differ in viewing angles, contrast and response characteristics.'
   } }, { upsert: true });
-  await StoreSettings.updateOne({ key: 'store' }, { $setOnInsert: { key: 'store', deliveryCharge: 80 } }, { upsert: true });
+  await StoreSettings.updateOne({ key: 'store' }, { $setOnInsert: { key: 'store', deliveryCharge: 0 } }, { upsert: true });
   await Coupon.updateOne({ code: 'TECH10' }, { $setOnInsert: { code: 'TECH10', type: 'percent', value: 10, minimumSubtotal: 5000, active: true } }, { upsert: true });
   console.log('Illustrative catalog seeded. Existing records were preserved.');
 } finally {

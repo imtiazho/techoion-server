@@ -22,7 +22,7 @@ app.use('/api/v1/sitemap.xml', sitemapRoutes);
 app.get('/api/v1/shipping', async (_request, response) => {
   const settings = await StoreSettings.findOne({ key: 'store' }).lean();
   if (!settings) return response.status(503).json({ error: 'Delivery settings are not configured.' });
-  response.json({ data: { deliveryCharge: settings.deliveryCharge, method: 'cod' } });
+  response.json({ data: { deliveryCharge: 0, method: 'cod' } });
 });
 app.get('/api/v1/health', (_request, response) => response.json({ status: 'ok' }));
 app.use((_request, response) => response.status(404).json({ error: 'Route not found' }));

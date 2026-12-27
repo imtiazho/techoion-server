@@ -120,10 +120,10 @@ export async function placeOrder({ requestId, contact, items, couponCode }) {
             },
             items: snapshots,
             subtotal,
-            deliveryCharge: settings.deliveryCharge,
+            deliveryCharge: 0,
             couponCode: appliedCode,
             couponDiscount,
-            total: subtotal - couponDiscount + settings.deliveryCharge,
+            total: subtotal - couponDiscount,
             reservation: {
               state: "reserved",
               expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
