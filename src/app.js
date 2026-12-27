@@ -6,11 +6,13 @@ import newsletterRoutes from './routes/newsletter.js';
 import checkoutRoutes from './routes/checkout.js';
 import couponRoutes from './routes/coupons.js';
 import sitemapRoutes from './routes/sitemap.js';
+import reviewRoutes from './routes/reviews.js';
 import StoreSettings from './models/StoreSettings.js';
 
 const app = express();
 app.use(express.json());
 app.use('/api/v1', catalogRoutes);
+app.use('/api/v1/products', reviewRoutes);
 app.use('/api/v1/pc-builder', pcBuilderRoutes);
 app.use('/api/v1', contentRoutes);
 app.use('/api/v1/newsletter', newsletterRoutes);
