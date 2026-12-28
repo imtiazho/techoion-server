@@ -4,7 +4,9 @@ import Product from "../models/Product.js";
 import Order from "../models/Order.js";
 import StoreSettings from "../models/StoreSettings.js";
 import Coupon from "../models/Coupon.js";
+import EmailOtp from "../models/EmailOtp.js";
 import { calculateDiscount } from "./coupons.js";
+import { hashVerificationToken, normalizeEmail } from "./otpSecurity.js";
 
 export class OrderError extends Error {
   constructor(message, status = 400) {
@@ -13,10 +15,10 @@ export class OrderError extends Error {
   }
 }
 
-export async function placeOrder({ requestId, contact, items, couponCode }) {
+export async function placeOrder({ requestId, contact, items, couponCode, checkoutSessionId, verificationToken }) {
   if (typeof requestId !== "string" || !/^[a-zA-Z0-9-]{16,80}$/.test(requestId))
     throw new OrderError("A valid order request ID is required.");
-  const fields = ["name", "phone", "address", "city"];
+  const fields = ["name", "phone", "district", "thana", "area", "streetAddress"];
   if (
     !contact ||
     fields.some(
@@ -28,6 +30,11 @@ export async function placeOrder({ requestId, contact, items, couponCode }) {
   ) {
     throw new OrderError("Complete the delivery contact information.");
   }
+  const email = normalizeEmail(contact.email);
+  if (!email)
+    throw new OrderError("Enter a valid email address.");
+  if (typeof checkoutSessionId !== "string" || typeof verificationToken !== "string" || verificationToken.length < 32 || verificationToken.length > 256)
+    throw new OrderError("Verify your email before placing the order.", 403);
   if (!Array.isArray(items) || !items.length || items.length > 50)
     throw new OrderError("Choose at least one product.");
   const quantities = new Map();
@@ -51,6 +58,16 @@ export async function placeOrder({ requestId, contact, items, couponCode }) {
         result = existing;
         return;
       }
+      const consumedVerification = await EmailOtp.findOneAndUpdate({
+        checkoutSessionId,
+        email,
+        verified: true,
+        verificationTokenHash: hashVerificationToken(verificationToken),
+        verificationTokenExpiresAt: { $gt: new Date() },
+        tokenUsedAt: null,
+      }, { $set: { tokenUsedAt: new Date() } }, { new: true, session });
+      if (!consumedVerification)
+        throw new OrderError("Email verification is missing, expired, or already used. Verify your email again.", 403);
       const settings = await StoreSettings.findOne({ key: "store" }).session(
         session,
       );
@@ -111,12 +128,13 @@ export async function placeOrder({ requestId, contact, items, couponCode }) {
             contact: {
               name: contact.name.trim(),
               phone: contact.phone.trim(),
-              address: contact.address.trim(),
-              city: contact.city.trim(),
-              email:
-                typeof contact.email === "string"
-                  ? contact.email.trim().slice(0, 254)
-                  : "",
+              district: contact.district.trim(),
+              thana: contact.thana.trim(),
+              area: contact.area.trim(),
+              streetAddress: contact.streetAddress.trim(),
+              address: [contact.thana, contact.area, contact.streetAddress].map((value) => value.trim()).join(", "),
+              city: contact.district.trim(),
+              email,
             },
             items: snapshots,
             subtotal,

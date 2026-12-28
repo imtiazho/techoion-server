@@ -17,6 +17,7 @@ app.use('/api/v1/pc-builder', pcBuilderRoutes);
 app.use('/api/v1', contentRoutes);
 app.use('/api/v1/newsletter', newsletterRoutes);
 app.use('/api/v1/checkout', checkoutRoutes);
+app.use('/api/checkout', checkoutRoutes);
 app.use('/api/v1/coupons', couponRoutes);
 app.use('/api/v1/sitemap.xml', sitemapRoutes);
 app.get('/api/v1/shipping', async (_request, response) => {
