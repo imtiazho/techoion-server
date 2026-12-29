@@ -5,7 +5,11 @@ export function evaluateCompatibility(parts, rules) {
     const left = byType.get(rule.leftType)?.specifications?.[rule.leftKey];
     const right = byType.get(rule.rightType)?.specifications?.[rule.rightKey];
     if (!left || !right) return [];
-    return String(left).toLowerCase() === String(right).toLowerCase()
+    const leftValue = String(left).trim().toLowerCase();
+    const rightValue = String(right).trim().toLowerCase();
+    const leftOptions = leftValue.split(/[,;/]/).map(value => value.trim());
+    const compatible = leftValue === rightValue || leftOptions.includes(rightValue) || rightValue.split(/[,;/]/).map(value => value.trim()).includes(leftValue);
+    return compatible
       ? [] : [{ message: rule.label, left, right }];
   });
 }

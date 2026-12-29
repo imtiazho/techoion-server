@@ -4,6 +4,7 @@ const schema = new mongoose.Schema({
   title: { type: String, required: true },
   slug: { type: String, required: true, unique: true },
   summary: String,
+  coverImage: String,
   body: { type: String, required: true },
   kind: { type: String, enum: ['blog', 'page'], required: true },
   published: { type: Boolean, default: false },

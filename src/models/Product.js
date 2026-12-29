@@ -11,7 +11,7 @@ const productSchema = new mongoose.Schema({
   sellingPrice: { type: Number, required: true, min: 0 },
   stock: { type: Number, required: true, min: 0 },
   reserved: { type: Number, default: 0, min: 0 },
-  componentType: { type: String, enum: ['cpu', 'motherboard', 'memory'] },
+  componentType: { type: String, enum: ['cpu', 'motherboard', 'memory', 'gpu', 'storage', 'psu', 'case', 'cooler'] },
   warranty: String,
   description: String,
   highlights: [String],
