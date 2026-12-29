@@ -8,9 +8,32 @@ import couponRoutes from './routes/coupons.js';
 import sitemapRoutes from './routes/sitemap.js';
 import reviewRoutes from './routes/reviews.js';
 import StoreSettings from './models/StoreSettings.js';
+import { connectDatabase } from './config/database.js';
 
 const app = express();
+const allowedOrigins = process.env.CORS_ORIGIN?.split(',').map(origin => origin.trim()).filter(Boolean);
+app.use((request, response, next) => {
+  const origin = request.headers.origin;
+  if (!allowedOrigins?.length) response.setHeader('Access-Control-Allow-Origin', '*');
+  else if (origin && allowedOrigins.includes(origin)) {
+    response.setHeader('Access-Control-Allow-Origin', origin);
+    response.setHeader('Vary', 'Origin');
+  }
+  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (request.method === 'OPTIONS') return response.sendStatus(204);
+  next();
+});
 app.use(express.json());
+app.get('/api/v1/health', (_request, response) => response.json({ status: 'ok' }));
+app.use(async (_request, _response, next) => {
+  try {
+    await connectDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 app.use('/api/v1', catalogRoutes);
 app.use('/api/v1/products', reviewRoutes);
 app.use('/api/v1/pc-builder', pcBuilderRoutes);
@@ -25,7 +48,6 @@ app.get('/api/v1/shipping', async (_request, response) => {
   if (!settings) return response.status(503).json({ error: 'Delivery settings are not configured.' });
   response.json({ data: { deliveryCharge: 0, method: 'cod' } });
 });
-app.get('/api/v1/health', (_request, response) => response.json({ status: 'ok' }));
 app.use((_request, response) => response.status(404).json({ error: 'Route not found' }));
 app.use((error, _request, response, _next) => {
   console.error(error.message);
