@@ -9,6 +9,8 @@ import sitemapRoutes from './routes/sitemap.js';
 import reviewRoutes from './routes/reviews.js';
 import StoreSettings from './models/StoreSettings.js';
 import { connectDatabase } from './config/database.js';
+import orderTrackingRoutes from './routes/orderTracking.js';
+import adminRoutes from './routes/admin.js';
 
 const app = express();
 const allowedOrigins = process.env.CORS_ORIGIN?.split(',').map(origin => origin.trim()).filter(Boolean);
@@ -38,8 +40,10 @@ app.use('/api/v1', catalogRoutes);
 app.use('/api/v1/products', reviewRoutes);
 app.use('/api/v1/pc-builder', pcBuilderRoutes);
 app.use('/api/v1', contentRoutes);
+app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/newsletter', newsletterRoutes);
 app.use('/api/v1/checkout', checkoutRoutes);
+app.use('/api/v1/order-tracking', orderTrackingRoutes);
 app.use('/api/checkout', checkoutRoutes);
 app.use('/api/v1/coupons', couponRoutes);
 app.use('/api/v1/sitemap.xml', sitemapRoutes);
@@ -51,7 +55,7 @@ app.get('/api/v1/shipping', async (_request, response) => {
 app.use((_request, response) => response.status(404).json({ error: 'Route not found' }));
 app.use((error, _request, response, _next) => {
   console.error(error.message);
-  response.status(500).json({ error: 'Unable to complete the request' });
+  response.status(error.status || (error.name === 'ValidationError' ? 400 : error.code === 11000 ? 409 : 500)).json({ error: error.status || error.name === 'ValidationError' || error.code === 11000 ? error.message : 'Unable to complete the request' });
 });
 
 export default app;

@@ -1,5 +1,6 @@
 import Category from '../models/Category.js';
 import Product from '../models/Product.js';
+import { applyEffectivePrice } from './productPricing.js';
 
 const sorts = {
   newest: { createdAt: -1 },
@@ -43,7 +44,13 @@ export async function listProducts(query = {}) {
   if (query.inStock === 'true') filter.stock = { $gt: 0 };
   if (query.featured === 'true') filter.featured = true;
   if (query.bestSeller === 'true') filter.bestSeller = true;
-  if (query.discount === 'true') filter.$expr = { $lt: ['$sellingPrice', '$regularPrice'] };
+  if (query.discount === 'true') {
+    const now = new Date();
+    filter.$and = [...(filter.$and || []), { $or: [
+      { $expr: { $lt: ['$sellingPrice', '$regularPrice'] } },
+      { $and: [{ 'flashSale.enabled': true }, { $or: [{ 'flashSale.startsAt': { $exists: false } }, { 'flashSale.startsAt': null }, { 'flashSale.startsAt': { $lte: now } }] }, { $or: [{ 'flashSale.endsAt': { $exists: false } }, { 'flashSale.endsAt': null }, { 'flashSale.endsAt': { $gt: now } }] }] }
+    ] }];
+  }
   const min = Number(query.minPrice);
   const max = Number(query.maxPrice);
   if (query.minPrice !== undefined && Number.isFinite(min) && min >= 0) filter.sellingPrice = { $gte: min };
@@ -68,7 +75,7 @@ export async function listProducts(query = {}) {
       Product.countDocuments(filter)
     ]);
     await Product.populate(items, { path: 'category', select: 'name slug' });
-    return { items, total, page, pages: Math.ceil(total / limit) };
+    return { items: items.map(item => applyEffectivePrice(item)), total, page, pages: Math.ceil(total / limit) };
   }
   if (filter.$text && !query.sort) {
     const [items, total] = await Promise.all([
@@ -77,18 +84,19 @@ export async function listProducts(query = {}) {
         .skip((page - 1) * limit).limit(limit).lean(),
       Product.countDocuments(filter)
     ]);
-    return { items, total, page, pages: Math.ceil(total / limit) };
+    return { items: items.map(item => applyEffectivePrice(item)), total, page, pages: Math.ceil(total / limit) };
   }
   const sort = Object.hasOwn(sorts, query.sort) ? sorts[query.sort] : sorts.newest;
   const [items, total] = await Promise.all([
     Product.find(filter).populate('category', 'name slug').sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     Product.countDocuments(filter)
   ]);
-  return { items, total, page, pages: Math.ceil(total / limit) };
+  return { items: items.map(item => applyEffectivePrice(item)), total, page, pages: Math.ceil(total / limit) };
 }
 
 export async function findProduct(slug) {
-  return Product.findOne({ slug, active: true }).populate('category', 'name slug').lean();
+  const product = await Product.findOne({ slug, active: true }).populate('category', 'name slug').lean();
+  return product ? applyEffectivePrice(product) : null;
 }
 
 export async function listBrands() {

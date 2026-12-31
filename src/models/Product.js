@@ -18,6 +18,12 @@ const productSchema = new mongoose.Schema({
   specifications: { type: Map, of: String, default: {} },
   featured: { type: Boolean, default: false },
   bestSeller: { type: Boolean, default: false },
+  flashSale: {
+    enabled: { type: Boolean, default: false },
+    discountPercent: { type: Number, min: 1, max: 90 },
+    startsAt: Date,
+    endsAt: Date
+  },
   active: { type: Boolean, default: false }
 }, { timestamps: true });
 

@@ -7,6 +7,8 @@ import Coupon from "../models/Coupon.js";
 import EmailOtp from "../models/EmailOtp.js";
 import { calculateDiscount } from "./coupons.js";
 import { hashVerificationToken, normalizeEmail } from "./otpSecurity.js";
+import { addTrackingLog, getStatusTrackingCopy } from './trackingLogs.js';
+import { effectiveSellingPrice } from './productPricing.js';
 
 export class OrderError extends Error {
   constructor(message, status = 400) {
@@ -92,7 +94,7 @@ export async function placeOrder({ requestId, contact, items, couponCode, checko
           sku: product.sku,
           brand: product.brand,
           quantity,
-          unitPrice: product.sellingPrice,
+          unitPrice: effectiveSellingPrice(product),
           regularPrice: product.regularPrice,
           specifications: Object.fromEntries(product.specifications || []),
         });
@@ -151,6 +153,15 @@ export async function placeOrder({ requestId, contact, items, couponCode, checko
         ],
         { session },
       );
+      await addTrackingLog({
+        order,
+        event: 'order_placed',
+        sourceKey: 'history-0',
+        status: 'pending',
+        title: 'Order placed',
+        message: 'We received your order. It is waiting for confirmation.',
+        actor: { type: 'customer' }
+      }, session);
       result = order;
     });
     return result;
@@ -177,7 +188,7 @@ const transitions = {
 };
 
 // Internal order operations. The administration interface is still pending.
-export async function changeOrderStatus(number, nextStatus) {
+export async function changeOrderStatus(number, nextStatus, actor = { type: 'admin', name: 'Store team' }) {
   const session = await mongoose.startSession();
   try {
     let result;
@@ -227,6 +238,16 @@ export async function changeOrderStatus(number, nextStatus) {
       order.status = nextStatus;
       order.history.push({ status: nextStatus });
       await order.save({ session });
+      const [title, message] = getStatusTrackingCopy(nextStatus, actor.type);
+      await addTrackingLog({
+        order,
+        event: nextStatus === 'cancelled' && actor.type === 'system' ? 'reservation_expired' : 'status_changed',
+        sourceKey: 'history-' + (order.history.length - 1),
+        status: nextStatus,
+        title,
+        message,
+        actor
+      }, session);
       result = order;
     });
     return result;
@@ -239,21 +260,42 @@ export async function changeOrderStatus(number, nextStatus) {
 export async function recordCollection(
   number,
   { amount, collectedBy, date = new Date() },
+  actor = { type: 'admin', name: collectedBy },
 ) {
-  const order = await Order.findOne({ number });
-  if (!order) throw new OrderError("Order not found.", 404);
-  if (order.status !== "delivered" || order.paymentStatus !== "pending")
-    throw new OrderError("Collection cannot be recorded for this order.", 409);
-  if (
-    amount !== order.total ||
-    typeof collectedBy !== "string" ||
-    !collectedBy.trim()
-  )
-    throw new OrderError("Enter the order total and collector name.");
-  order.paymentStatus = "paid";
-  order.codCollection = { amount, collectedBy: collectedBy.trim(), date };
-  await order.save();
-  return order;
+  const session = await mongoose.startSession();
+  try {
+    let result;
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({ number }).session(session);
+      if (!order) throw new OrderError("Order not found.", 404);
+      if (order.status !== "delivered" || order.paymentStatus !== "pending")
+        throw new OrderError("Collection cannot be recorded for this order.", 409);
+      if (
+        amount !== order.total ||
+        typeof collectedBy !== "string" ||
+        !collectedBy.trim()
+      )
+        throw new OrderError("Enter the order total and collector name.");
+      order.paymentStatus = "paid";
+      order.codCollection = { amount, collectedBy: collectedBy.trim(), date };
+      await order.save({ session });
+      await addTrackingLog({
+        order,
+        event: 'cod_collected',
+        sourceKey: 'cod-collected',
+        status: order.status,
+        title: 'COD payment collected',
+        message: 'Cash on delivery payment has been collected.',
+        actor,
+        amount,
+        metadata: { collectedBy: collectedBy.trim() }
+      }, session);
+      result = order;
+    });
+    return result;
+  } finally {
+    await session.endSession();
+  }
 }
 
 export async function expireReservations() {
@@ -267,7 +309,7 @@ export async function expireReservations() {
     .lean();
   for (const order of pending) {
     try {
-      await changeOrderStatus(order.number, "cancelled");
+      await changeOrderStatus(order.number, "cancelled", { type: 'system', name: 'Reservation expiry worker' });
     } catch (error) {
       if (!(error instanceof OrderError)) throw error;
     }

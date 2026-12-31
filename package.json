@@ -13,6 +13,7 @@
     "seed:rich-specs": "node src/scripts/seedRichSpecs.js",
     "seed:pc-build-parts": "node src/scripts/seedPCBuildParts.js",
     "seed:journal": "node src/scripts/seedJournal.js",
+    "tracking:backfill": "node src/scripts/backfillTrackingLogs.js",
     "seed:reviews": "node src/scripts/seedReviews.js",
     "worker": "node src/jobs/worker.js",
     "jobs:status": "node src/scripts/jobStatus.js",
