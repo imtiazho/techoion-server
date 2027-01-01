@@ -1,5 +1,6 @@
 import Coupon from '../models/Coupon.js';
 import Product from '../models/Product.js';
+import { effectiveSellingPrice } from './productPricing.js';
 
 export function calculateDiscount(coupon, subtotal, now = new Date()) {
   if (!coupon || !coupon.active || (coupon.startsAt && coupon.startsAt > now) ||
@@ -15,7 +16,7 @@ export async function quoteCoupon(code, items, session) {
   const products = await Product.find({ slug: { $in: items.map(item => item.slug) }, active: true }).session(session || null).lean();
   const bySlug = new Map(products.map(product => [product.slug, product]));
   if (items.some(item => !bySlug.has(item.slug))) return null;
-  const subtotal = items.reduce((sum, item) => sum + bySlug.get(item.slug).sellingPrice * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + effectiveSellingPrice(bySlug.get(item.slug)) * item.quantity, 0);
   const coupon = await Coupon.findOne({ code: code.trim().toUpperCase() }).session(session || null);
   const discount = calculateDiscount(coupon, subtotal);
   return discount == null ? null : { coupon, subtotal, discount };

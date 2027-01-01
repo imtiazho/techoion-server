@@ -46,6 +46,7 @@ router.post('/', async (request, response) => {
     method: order.method,
     createdAt: order.createdAt,
     total: order.total,
+    shipment: order.shipment ? { courier: order.shipment.courier, consignmentId: order.shipment.consignmentId, trackingUrl: order.shipment.trackingUrl } : null,
     deliveryCharge: order.deliveryCharge,
     items: (order.items || []).map(item => ({ title: item.title, sku: item.sku, quantity: item.quantity, unitPrice: item.unitPrice })),
     logs: logs.length ? logs : legacyTimeline(order)

@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import catalogRoutes from './routes/catalog.js';
 import pcBuilderRoutes from './routes/pcBuilder.js';
 import contentRoutes from './routes/content.js';
@@ -11,6 +12,7 @@ import StoreSettings from './models/StoreSettings.js';
 import { connectDatabase } from './config/database.js';
 import orderTrackingRoutes from './routes/orderTracking.js';
 import adminRoutes from './routes/admin.js';
+import { requireAdmin } from './middleware/adminAuth.js';
 
 const app = express();
 const allowedOrigins = process.env.CORS_ORIGIN?.split(',').map(origin => origin.trim()).filter(Boolean);
@@ -27,7 +29,9 @@ app.use((request, response, next) => {
   next();
 });
 app.use(express.json());
-app.get('/api/v1/health', (_request, response) => response.json({ status: 'ok' }));
+app.get('/api/v1/health', (_request, response) => response.json({ status: 'ok', database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' }));
+app.get('/api/v1/admin/me', requireAdmin, (request, response) => response.json({ data: request.admin }));
+app.use('/api/v1/admin', requireAdmin);
 app.use(async (_request, _response, next) => {
   try {
     await connectDatabase();
@@ -50,12 +54,13 @@ app.use('/api/v1/sitemap.xml', sitemapRoutes);
 app.get('/api/v1/shipping', async (_request, response) => {
   const settings = await StoreSettings.findOne({ key: 'store' }).lean();
   if (!settings) return response.status(503).json({ error: 'Delivery settings are not configured.' });
-  response.json({ data: { deliveryCharge: 0, method: 'cod' } });
+  response.json({ data: { deliveryCharge: settings.deliveryCharge, method: 'cod' } });
 });
 app.use((_request, response) => response.status(404).json({ error: 'Route not found' }));
 app.use((error, _request, response, _next) => {
   console.error(error.message);
-  response.status(error.status || (error.name === 'ValidationError' ? 400 : error.code === 11000 ? 409 : 500)).json({ error: error.status || error.name === 'ValidationError' || error.code === 11000 ? error.message : 'Unable to complete the request' });
+  const status = error.status || (error.name === 'ValidationError' ? 400 : error.code === 11000 ? 409 : 500);
+  response.status(status).json({ error: status === 500 ? 'Unable to complete the request' : error.message });
 });
 
 export default app;

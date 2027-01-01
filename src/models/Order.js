@@ -5,6 +5,7 @@ const itemSchema = new mongoose.Schema({
   slug: String, title: String, sku: String, brand: String,
   quantity: { type: Number, required: true, min: 1 },
   unitPrice: { type: Number, required: true, min: 0 },
+  unitCost: { type: Number, min: 0 },
   regularPrice: Number,
   specifications: { type: Map, of: String }
 }, { _id: false });
@@ -41,6 +42,7 @@ const schema = new mongoose.Schema({
   status: { type: String, enum: ['pending', 'confirmed', 'processing', 'ready_to_ship', 'shipped', 'delivered', 'cancelled', 'returned'], default: 'pending' },
   paymentStatus: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
   codCollection: { amount: Number, date: Date, collectedBy: String },
+  shipment: { courier: String, consignmentId: String, trackingUrl: String, updatedAt: Date },
   reservation: { state: { type: String, enum: ['reserved', 'released', 'consumed'], default: 'reserved' }, expiresAt: Date },
   notifications: {
     orderConfirmation: { type: confirmationNotificationSchema, default: () => ({}) }

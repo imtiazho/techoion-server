@@ -41,6 +41,10 @@ export async function listProducts(query = {}) {
     }
   }
   if (typeof query.brand === 'string' && query.brand) filter.brand = query.brand;
+  if (typeof query.slugs === 'string' && query.slugs.trim()) {
+    const slugs = [...new Set(query.slugs.split(',').map(value => value.trim()).filter(value => /^[a-z0-9-]{1,180}$/i.test(value)))].slice(0, 24);
+    if (slugs.length) filter.slug = { $in: slugs };
+  }
   if (query.inStock === 'true') filter.stock = { $gt: 0 };
   if (query.featured === 'true') filter.featured = true;
   if (query.bestSeller === 'true') filter.bestSeller = true;

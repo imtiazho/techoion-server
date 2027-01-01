@@ -4,7 +4,7 @@ const schema = new mongoose.Schema({
   order: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true },
   orderNumber: { type: String, required: true, index: true },
   sourceKey: { type: String, required: true },
-  event: { type: String, enum: ['order_placed', 'status_changed', 'reservation_expired', 'cod_collected', 'notification'], required: true },
+  event: { type: String, enum: ['order_placed', 'status_changed', 'reservation_expired', 'cod_collected', 'notification', 'admin_note', 'shipment_updated'], required: true },
   status: { type: String, enum: ['pending', 'confirmed', 'processing', 'ready_to_ship', 'shipped', 'delivered', 'cancelled', 'returned'] },
   title: { type: String, required: true, maxlength: 120 },
   message: { type: String, required: true, maxlength: 500 },

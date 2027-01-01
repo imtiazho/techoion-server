@@ -9,6 +9,7 @@ const productSchema = new mongoose.Schema({
   images: [String],
   regularPrice: { type: Number, required: true, min: 0 },
   sellingPrice: { type: Number, required: true, min: 0 },
+  costPrice: { type: Number, min: 0, default: null },
   stock: { type: Number, required: true, min: 0 },
   reserved: { type: Number, default: 0, min: 0 },
   componentType: { type: String, enum: ['cpu', 'motherboard', 'memory', 'gpu', 'storage', 'psu', 'case', 'cooler'] },

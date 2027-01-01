@@ -8,9 +8,9 @@ router.get('/:slug/reviews', async (request, response) => {
   const product = await Product.findOne({ slug: request.params.slug, active: true }).select('_id').lean();
   if (!product) return response.status(404).json({ error: 'Product not found' });
   const [items, totals] = await Promise.all([
-    Review.find({ product: product._id }).sort({ createdAt: -1 }).limit(100).lean(),
+    Review.find({ product: product._id, visible: { $ne: false } }).sort({ createdAt: -1 }).limit(100).lean(),
     Review.aggregate([
-      { $match: { product: product._id } },
+      { $match: { product: product._id, visible: { $ne: false } } },
       { $group: { _id: '$rating', count: { $sum: 1 }, average: { $avg: '$rating' }, total: { $sum: 1 } } }
     ])
   ]);

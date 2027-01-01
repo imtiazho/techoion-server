@@ -95,6 +95,7 @@ export async function placeOrder({ requestId, contact, items, couponCode, checko
           brand: product.brand,
           quantity,
           unitPrice: effectiveSellingPrice(product),
+          unitCost: Number.isFinite(product.costPrice) ? product.costPrice : undefined,
           regularPrice: product.regularPrice,
           specifications: Object.fromEntries(product.specifications || []),
         });
@@ -140,10 +141,10 @@ export async function placeOrder({ requestId, contact, items, couponCode, checko
             },
             items: snapshots,
             subtotal,
-            deliveryCharge: 0,
+            deliveryCharge: settings.deliveryCharge,
             couponCode: appliedCode,
             couponDiscount,
-            total: subtotal - couponDiscount,
+            total: subtotal - couponDiscount + settings.deliveryCharge,
             reservation: {
               state: "reserved",
               expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),

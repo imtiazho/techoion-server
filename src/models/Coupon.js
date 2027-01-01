@@ -7,7 +7,7 @@ const schema = new mongoose.Schema({
   minimumSubtotal: { type: Number, default: 0, min: 0 },
   startsAt: Date,
   endsAt: Date,
-  maximumUses: Number,
+  maximumUses: { type: Number, min: 1 },
   uses: { type: Number, default: 0 },
   active: { type: Boolean, default: true }
 }, { timestamps: true });
